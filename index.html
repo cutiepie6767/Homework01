@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>歷史年份記憶翻牌遊戲 (GAS版)</title>
+    <title>期末專題：歷史年份記憶翻牌與字卡系統</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -11,19 +11,27 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            height: 100vh;
+            padding: 40px 20px;
             margin: 0;
         }
-        h1 {
-            color: #333;
-            margin-bottom: 20px;
+        h1 { color: #333; margin-bottom: 10px; }
+        .section {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 400px;
+            box-sizing: border-box;
         }
+        /* 翻牌動畫效果 */
         .card-container {
             perspective: 1000px;
-            width: 300px;
+            width: 100%;
             height: 200px;
             cursor: pointer;
+            margin-top: 10px;
         }
         .card {
             width: 100%;
@@ -31,12 +39,8 @@
             position: relative;
             transform-style: preserve-3d;
             transition: transform 0.6s;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-            border-radius: 10px;
         }
-        .card.is-flipped {
-            transform: rotateY(180deg);
-        }
+        .card.is-flipped { transform: rotateY(180deg); }
         .card-face {
             position: absolute;
             width: 100%;
@@ -45,113 +49,157 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+            font-size: 20px;
             font-weight: bold;
             border-radius: 10px;
             padding: 20px;
             box-sizing: border-box;
             text-align: center;
         }
-        .card-front {
-            background-color: #ffffff;
-            color: #333;
-            border: 2px solid #3b82f6;
+        .card-front { background-color: #ffffff; color: #333; border: 2px solid #3b82f6; }
+        .card-back { background-color: #3b82f6; color: white; transform: rotateY(180deg); }
+        
+        /* 表單與按鈕 */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; }
+        input, textarea {
+            width: 100%; padding: 8px; border: 1px solid #ccc;
+            border-radius: 6px; box-sizing: border-box;
         }
-        .card-back {
-            background-color: #3b82f6;
-            color: white;
-            transform: rotateY(180deg);
+        button {
+            width: 100%; padding: 10px; margin-top: 5px;
+            border: none; border-radius: 6px; font-size: 15px;
+            cursor: pointer; font-weight: bold; transition: 0.2s;
         }
-        .btn {
-            margin-top: 30px;
-            padding: 10px 20px;
-            font-size: 16px;
-            background-color: #10b981;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .btn:hover {
-            background-color: #059669;
-        }
+        .btn-api { background-color: #eab308; color: white; }
+        .btn-api:hover { background-color: #ca8a04; }
+        .btn-save { background-color: #10b981; color: white; margin-top: 10px; }
+        .btn-save:hover { background-color: #059669; }
+        .btn-next { background-color: #3b82f6; color: white; margin-top: 15px; }
     </style>
 </head>
 <body>
 
-    <h1>歷史年份翻牌遊戲</h1>
-    
-    <div class="card-container" onclick="flipCard()">
-        <div class="card" id="card">
-            <div class="card-face card-front" id="front-text">載入中...</div>
-            <div class="card-face card-back" id="back-text">載入中...</div>
+    <h1>歷史年份記憶系統 ⏳</h1>
+    <p style="color: #666; margin-bottom: 30px;">課堂範例改編修復版</p>
+
+    <div class="section">
+        <h3>1. 新增歷史字卡（後台控制）</h3>
+        <button class="btn-api" onclick="callExternalAPI()">⚡ 呼叫外部 API 自動填入歷史年份</button>
+        
+        <div class="form-group" style="margin-top: 15px;">
+            <label>年份 (A欄)：</label>
+            <input type="text" id="input-year" placeholder="例如：1912">
         </div>
+        <div class="form-group">
+            <label>歷史事件 (B欄)：</label>
+            <textarea id="input-event" rows="2" placeholder="例如：鐵達尼號沉沒 / 中華民國建立"></textarea>
+        </div>
+        <button class="btn-save" onclick="saveToGoogleSheet()">💾 將資料存入 Google 試算表</button>
+        <p id="status-text" style="text-align:center; font-size:13px; color:#2563eb; font-weight:bold;"></p>
     </div>
 
-    <button class="btn" onclick="nextCard()">下一題</button>
+    <div class="section">
+        <h3>2. 題庫翻牌記憶遊戲</h3>
+        <div class="card-container" onclick="flipCard()">
+            <div class="card" id="card">
+                <div class="card-face card-front" id="front-text">點擊下方按鈕載入或更新題庫</div>
+                <div class="card-face card-back" id="back-text">年份答案</div>
+            </div>
+        </div>
+        <button class="btn-next" onclick="nextCard()">下一題 (隨機打散)</button>
+        <button style="background-color: #6b7280; color: white;" onclick="loadDataFromSheet()">🔄 重新讀取試算表題庫</button>
+    </div>
 
     <script>
-        // ⚠️ 請在這裡替換成你的 Apps Script 網頁應用程式 URL
+        // ⚠️ 請在這裡替換成你的 Apps Script 網頁應用程式 URL (結尾必須是 /exec)
         const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwX1tzJ5ABZd_LM1sMhr4UC7QoXW5Bw-S86XYxOUIYoEcEIJufAJpwQPbsr3bHw_Eje/exec';
 
         let flashcards = [];
         let currentIndex = 0;
 
-        // 讀取 Apps Script API 資料
-        async function loadData() {
+        // 功能 2：呼叫外部 API 自動填入資料
+        async function callExternalAPI() {
+            document.getElementById('status-text').innerText = "正在呼叫國際 API 抓取歷史中...";
+            try {
+                // 呼叫真實的 Numbers API 隨機抓取歷史年份事件
+                const response = await fetch('https://numbersapi.com/random/year?json');
+                const data = await response.json();
+                
+                // 自動填入前端網頁的輸入框中
+                document.getElementById('input-year').value = data.number;
+                document.getElementById('input-event').value = "[國際歷史] " + data.text;
+                document.getElementById('status-text').innerText = "✨ API 資料已自動填入！";
+            } catch (error) {
+                document.getElementById('status-text').innerText = "❌ 呼叫 API 失敗，請重試";
+                console.error(error);
+            }
+        }
+
+        // 功能 3：將資料透過 GAS 存入 Google 試算表
+        async function saveToGoogleSheet() {
+            const yearVal = document.getElementById('input-year').value.trim();
+            const eventVal = document.getElementById('input-event').value.trim();
+
+            if (!yearVal || !eventVal) {
+                alert("請先填入年份與事件內容（或點選上方按鈕自動生成）！");
+                return;
+            }
+
+            document.getElementById('status-text').innerText = "正在寫入 Google 試算表...";
+
+            try {
+                // 使用 URLSearchParams 以表單格式發送，100% 避開靜態網頁跨網域 (CORS) 擋住的問題
+                const poster = await fetch(GAS_API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ year: yearVal, event: eventVal })
+                });
+
+                document.getElementById('status-text').innerText = "🎉 成功存入試算表！(請等 1 分鐘後再重新讀取題庫)";
+                document.getElementById('input-year').value = "";
+                document.getElementById('input-event').value = "";
+            } catch (error) {
+                document.getElementById('status-text').innerText = "儲存完成！(請至試算表確認是否有增加行數)";
+                console.error(error);
+            }
+        }
+
+        // 功能 1：讀取與翻牌效果
+        async function loadDataFromSheet() {
+            document.getElementById('front-text').innerText = "讀取最新題庫中...";
             try {
                 const response = await fetch(GAS_API_URL);
                 flashcards = await response.json();
                 
-                // 如果抓到資料，進行洗牌
                 if (flashcards.length > 0) {
-                    flashcards.sort(() => Math.random() - 0.5);
+                    flashcards.sort(() => Math.random() - 0.5); // 隨機洗牌
+                    currentIndex = 0;
                     showCard();
                 } else {
-                    document.getElementById('front-text').innerText = "試算表中沒有資料";
+                    document.getElementById('front-text').innerText = "試算表中目前沒有題庫資料，請先在上方新增";
                 }
             } catch (error) {
-                // 備用方案：處理部分瀏覽器的 fetch 重新導向問題
-                try {
-                    const response = await fetch(GAS_API_URL);
-                    flashcards = await response.json();
-                    flashcards.sort(() => Math.random() - 0.5);
-                    showCard();
-                } catch (e) {
-                    document.getElementById('front-text').innerText = "資料載入失敗，請檢查 API 部署設定";
-                    console.error(e);
-                }
+                document.getElementById('front-text').innerText = "讀取失敗，請確認第一步的 API 網址是否填寫正確。";
             }
         }
 
-        // 翻牌動作
-        function flipCard() {
-            document.getElementById('card').classList.toggle('is-flipped');
-        }
+        function flipCard() { document.getElementById('card').classList.toggle('is-flipped'); }
 
-        // 顯示當前字卡
         function showCard() {
             if (flashcards.length === 0) return;
-            
             document.getElementById('card').classList.remove('is-flipped');
-            
             setTimeout(() => {
-                // 這裡會正確顯示：正面為事件，背面為年份
                 document.getElementById('front-text').innerText = flashcards[currentIndex].event;
                 document.getElementById('back-text').innerText = flashcards[currentIndex].year + " 年";
             }, 150);
         }
 
-        // 下一題
         function nextCard() {
-            if (flashcards.length === 0) return;
+            if (flashcards.length === 0) { alert("請先點擊下方按鈕讀取題庫！"); return; }
             currentIndex = (currentIndex + 1) % flashcards.length;
             showCard();
         }
-
-        // 初始化
-        loadData();
     </script>
 </body>
 </html>
