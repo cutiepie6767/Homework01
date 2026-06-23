@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歷史年份記憶翻牌遊戲 (GAS版)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .card-container {
+            perspective: 1000px;
+            width: 300px;
+            height: 200px;
+            cursor: pointer;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+        .card.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            border-radius: 10px;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .card-front {
+            background-color: #ffffff;
+            color: #333;
+            border: 2px solid #3b82f6;
+        }
+        .card-back {
+            background-color: #3b82f6;
+            color: white;
+            transform: rotateY(180deg);
+        }
+        .btn {
+            margin-top: 30px;
+            padding: 10px 20px;
+            font-size: 16px;
+            background-color: #10b981;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn:hover {
+            background-color: #059669;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>歷史年份翻牌遊戲</h1>
+    
+    <div class="card-container" onclick="flipCard()">
+        <div class="card" id="card">
+            <div class="card-face card-front" id="front-text">載入中...</div>
+            <div class="card-face card-back" id="back-text">載入中...</div>
+        </div>
+    </div>
+
+    <button class="btn" onclick="nextCard()">下一題</button>
+
+    <script>
+        // ⚠️ 請在這裡替換成你的 Apps Script 網頁應用程式 URL
+        const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwX1tzJ5ABZd_LM1sMhr4UC7QoXW5Bw-S86XYxOUIYoEcEIJufAJpwQPbsr3bHw_Eje/exec';
+
+        let flashcards = [];
+        let currentIndex = 0;
+
+        // 讀取 Apps Script API 資料
+        async function loadData() {
+            try {
+                const response = await fetch(GAS_API_URL);
+                flashcards = await response.json();
+                
+                // 如果抓到資料，進行洗牌
+                if (flashcards.length > 0) {
+                    flashcards.sort(() => Math.random() - 0.5);
+                    showCard();
+                } else {
+                    document.getElementById('front-text').innerText = "試算表中沒有資料";
+                }
+            } catch (error) {
+                // 備用方案：處理部分瀏覽器的 fetch 重新導向問題
+                try {
+                    const response = await fetch(GAS_API_URL);
+                    flashcards = await response.json();
+                    flashcards.sort(() => Math.random() - 0.5);
+                    showCard();
+                } catch (e) {
+                    document.getElementById('front-text').innerText = "資料載入失敗，請檢查 API 部署設定";
+                    console.error(e);
+                }
+            }
+        }
+
+        // 翻牌動作
+        function flipCard() {
+            document.getElementById('card').classList.toggle('is-flipped');
+        }
+
+        // 顯示當前字卡
+        function showCard() {
+            if (flashcards.length === 0) return;
+            
+            document.getElementById('card').classList.remove('is-flipped');
+            
+            setTimeout(() => {
+                // 這裡會正確顯示：正面為事件，背面為年份
+                document.getElementById('front-text').innerText = flashcards[currentIndex].event;
+                document.getElementById('back-text').innerText = flashcards[currentIndex].year + " 年";
+            }, 150);
+        }
+
+        // 下一題
+        function nextCard() {
+            if (flashcards.length === 0) return;
+            currentIndex = (currentIndex + 1) % flashcards.length;
+            showCard();
+        }
+
+        // 初始化
+        loadData();
+    </script>
+</body>
+</html>

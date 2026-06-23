@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英文單字學習系統</title>
+    <link rel="stylesheet" href="vocabulary.css">
+</head>
+<body>
+    <!-- 導航欄 -->
+    <nav class="vocab-navbar">
+        <div class="nav-container">
+            <div class="nav-brand">📚 英文單字學習</div>
+            <ul class="nav-menu">
+                <li><a href="#cards" class="nav-link">卡片模式</a></li>
+                <li><a href="#list" class="nav-link">單字列表</a></li>
+                <li><a href="#stats" class="nav-link">統計</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <div class="vocab-container">
+        
+        <!-- 卡片學習模式 -->
+        <section id="cards" class="section">
+            <div class="section-header">
+                <h2>📇 卡片學習模式</h2>
+                <p>點擊卡片翻轉查看翻譯</p>
+            </div>
+
+            <div class="card-controls">
+                <select id="categorySelect" class="select-dropdown">
+                    <option value="all">所有分類</option>
+                    <option value="basic">基礎詞彙</option>
+                    <option value="intermediate">中級詞彙</option>
+                    <option value="advanced">高級詞彙</option>
+                </select>
+                <button id="shuffleBtn" class="btn btn-secondary">🔀 隨機排序</button>
+                <button id="resetBtn" class="btn btn-secondary">🔄 重置進度</button>
+            </div>
+
+            <div class="card-display">
+                <div id="currentCard" class="flashcard">
+                    <div class="flashcard-inner">
+                        <div class="flashcard-front">
+                            <span id="cardWord">Click to start</span>
+                            <small id="cardPronunciation"></small>
+                        </div>
+                        <div class="flashcard-back">
+                            <span id="cardMeaning">點擊卡片翻轉</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-progress">
+                    <span id="cardCounter">0 / 0</span>
+                </div>
+            </div>
+
+            <div class="card-actions">
+                <button id="prevBtn" class="btn btn-nav">← 上一個</button>
+                <button id="speakBtn" class="btn btn-primary">🔊 發音</button>
+                <button id="markKnownBtn" class="btn btn-success">✓ 已學會</button>
+                <button id="nextBtn" class="btn btn-nav">下一個 →</button>
+            </div>
+
+            <div class="learned-status">
+                <p>已學會: <strong id="learnedCount">0</strong> / <strong id="totalCount">0</strong></p>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 單字列表 -->
+        <section id="list" class="section">
+            <div class="section-header">
+                <h2>📝 單字列表</h2>
+                <div class="list-controls">
+                    <input type="text" id="searchInput" class="input-search" placeholder="搜尋單字...">
+                    <select id="listCategorySelect" class="select-dropdown">
+                        <option value="">所有分類</option>
+                        <option value="basic">基礎詞彙</option>
+                        <option value="intermediate">中級詞彙</option>
+                        <option value="advanced">高級詞彙</option>
+                    </select>
+                </div>
+            </div>
+            <div id="wordList" class="word-list">
+                <!-- 單字列表會動態生成 -->
+            </div>
+        </section>
+
+        <!-- 統計資訊 -->
+        <section id="stats" class="section">
+            <div class="section-header">
+                <h2>📊 學習統計</h2>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-info">
+                        <div class="stat-label">總單字數</div>
+                        <div class="stat-value" id="totalWords">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✓</div>
+                    <div class="stat-info">
+                        <div class="stat-label">已學會</div>
+                        <div class="stat-value" id="statsLearned">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📈</div>
+                    <div class="stat-info">
+                        <div class="stat-label">學習進度</div>
+                        <div class="stat-value" id="statsProgress">0%</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🎯</div>
+                    <div class="stat-info">
+                        <div class="stat-label">今日學習</div>
+                        <div class="stat-value" id="statsTodayCount">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="category-stats">
+                <h3>分類統計</h3>
+                <div id="categoryStats" class="category-list">
+                    <!-- 分類統計會動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 新增單字表單 -->
+        <section class="section">
+            <div class="section-header">
+                <h2>➕ 新增單字</h2>
+            </div>
+            <form id="addWordForm" class="form-add-word">
+                <div class="form-group">
+                    <input type="text" id="newWord" placeholder="英文單字" required>
+                    <input type="text" id="newMeaning" placeholder="中文翻譯" required>
+                </div>
+                <div class="form-group">
+                    <select id="newCategory" class="form-select">
+                        <option value="basic">基礎詞彙</option>
+                        <option value="intermediate">中級詞彙</option>
+                        <option value="advanced">高級詞彙</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">新增單字</button>
+            </form>
+        </section>
+    </div>
+
+    <script src="vocabulary.js"></script>
+</body>
+</html>
